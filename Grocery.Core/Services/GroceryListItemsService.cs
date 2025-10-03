@@ -51,7 +51,25 @@ namespace Grocery.Core.Services
 
         public List<BestSellingProducts> GetBestSellingProducts(int topX = 5)
         {
-            throw new NotImplementedException();
+            List<GroceryListItem> groceryListItems = _groceriesRepository.GetAll();
+            List<BestSellingProducts> result = new List<BestSellingProducts>();
+            
+            var groupedItems = groceryListItems.GroupBy(item => item.GroceryListId).OrderByDescending(group => group.Sum(item => item.Amount)).Take(topX);
+            int ranking = 0;
+
+
+            foreach (var itemgroup in groupedItems)
+            {
+                ranking += 1;
+                int productId = itemgroup.Key;
+                int amountSold = itemgroup.Sum(item => item.Amount);
+                Product? product = _productRepository.Get(productId);
+                
+                BestSellingProducts? bestSelling = new BestSellingProducts(productId, product.Name, product.Stock, amountSold, ranking);
+                result.Add(bestSelling);
+            }
+
+            return result;
         }
 
         private void FillService(List<GroceryListItem> groceryListItems)
